@@ -1,13 +1,13 @@
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
 import psycopg2
 from psycopg2.extras import RealDictCursor
 import chromadb
 import json
 import io
 import os
-from openai import OpenAI
+from openai import AsyncOpenAI  
 from pypdf import PdfReader
 from docx import Document
 
@@ -28,6 +28,7 @@ app.add_middleware(
 # ==========================================
 # 1. CONFIGURACIÓN DEL RAG (ChromaDB)
 # ==========================================
+
 chroma_client = chromadb.Client()
 iso_collection = chroma_client.get_or_create_collection(name="iso_standards")
 
@@ -52,14 +53,16 @@ KNOWLEDGE_BASE = [
 for item in KNOWLEDGE_BASE:
     iso_collection.upsert(documents=[item["document"]], metadatas=[item["meta"]], ids=[item["id"]])
 
+
 # ==========================================
 # 2. CONEXIÓN A POSTGRESQL (pgAdmin)
 # ==========================================
+
 def get_db_connection():
     try:
         return psycopg2.connect(
             host="localhost",
-            database="postgres",
+            database="SmartAudit_AI",  
             user="postgres",
             password="yordan2026",
             cursor_factory=RealDictCursor
@@ -68,17 +71,21 @@ def get_db_connection():
         print(f"Error conectando a PostgreSQL: {e}")
         return None
 
+
 # ==========================================
 # 3. CONFIGURACIÓN DEL SERVICIO DE IA (Groq)
 # ==========================================
-ai_client = OpenAI(
+
+ai_client = AsyncOpenAI( 
     base_url="https://api.groq.com/openai/v1",
     api_key="***REMOVED***" 
 )
 
+
 # ==========================================
-# FUNCTIONS AUXILIARES: LECTURA DE ARCHIVOS
+# FUNCIONES AUXILIARES: LECTURA DE ARCHIVOS
 # ==========================================
+
 def extract_text_from_pdf(file_bytes: bytes) -> str:
     pdf_file = io.BytesIO(file_bytes)
     reader = PdfReader(pdf_file)
@@ -91,6 +98,7 @@ def extract_text_from_docx(file_bytes: bytes) -> str:
     docx_file = io.BytesIO(file_bytes)
     doc = Document(docx_file)
     return "\n".join([paragraph.text for paragraph in doc.paragraphs])
+
 
 # ==========================================
 # 4. ENDPOINTS DE LA API (Interfaz y Chat)
@@ -112,19 +120,41 @@ async def chat_with_audit_ai(
 ):
     file_content_text = ""
     
-    # 1. Procesar archivo adjunto si existe
+    # 1. Procesar archivo adjunto (Soporte para PDF, Word y Código Fuente)
     if uploaded_file:
         try:
             bytes_content = await uploaded_file.read()
             filename = uploaded_file.filename.lower()
+            
             if filename.endswith(".pdf"):
                 file_content_text = extract_text_from_pdf(bytes_content)
             elif filename.endswith(".docx") or filename.endswith(".doc"):
                 file_content_text = extract_text_from_docx(bytes_content)
+            else:
+                # Si no es PDF ni Word, intentamos leerlo como texto plano/código (.py, .js, .sql)
+                try:
+                    file_content_text = bytes_content.decode("utf-8")
+                except UnicodeDecodeError:
+                    file_content_text = "[Archivo binario no soportado para extracción de texto plano]"
         except Exception as e:
-            return {"status": "error", "response": f"⚠️ Error al leer el archivo adjunto: {str(e)}"}
+            file_content_text = f"[Error leyendo archivo adjunto: {str(e)}]"
 
-    # 2. RAG: Buscar contexto normativo en ChromaDB
+    # 2. Guardar en Base de Datos de forma asíncrona simulada (Respetando tu formato)
+    try:
+        conn = get_db_connection()
+        if conn:
+            cur = conn.cursor()
+            cur.execute(
+                "INSERT INTO audit_projects (software_name, description) VALUES (%s, %s);",
+                ("Consulta Chat", user_message[:100])
+            )
+            conn.commit()
+            cur.close()
+            conn.close()
+    except Exception as db_err:
+        print(f"Error de base de datos (PostgreSQL): {db_err}")
+
+    # 3. RAG: Buscar contexto normativo en ChromaDB
     try:
         rag_results = iso_collection.query(query_texts=[user_message], n_results=2)
         context_string = "\n".join(rag_results['documents'][0])
@@ -132,55 +162,48 @@ async def chat_with_audit_ai(
         context_string = "No se pudo recuperar el contexto RAG de las normas ISO."
         print(f"Alerta RAG: {e}")
 
-    # 3. Prompt del Sistema
+    # 4. Prompt Ejecutivo del Sistema
     system_prompt = (
-        "Actuas como un Auditor de Software Experto Senior y Consultor Tecnico. "
-        "Tu objetivo es conversar en espanol de forma directa, ejecutiva y profesional. "
-        "NUNCA uses frases de soporte como 'estoy funcionando correctamente' o 'listo para ayudarte en lo que necesites'. "
-        "Si el usuario te saluda, responde brevemente con autoridad profesional y ofrece asistencia directa en la evaluacion del sistema.\n\n"
-        "Contexto normativo recuperado por el RAG:\n"
-        f"{context_string}\n\n"
-        "REGLAS ESTRUCTURALES OBLIGATORIAS:\n"
-        "1. No uses formato Markdown pesado. Si quieres resaltar un concepto importante o un titulo, escribe la palabra en MAYUSCULAS en lugar de usar asteriscos.\n"
-        "2. Si te piden evaluar o planificar, entrega de manera nitida y ordenada con saltos de linea:\n"
-        "   - FASES DE AUDITORIA (Planificacion ISO 12207, Ejecucion, Diseno de Pruebas e Informe).\n"
-        "   - REQUERIMIENTO DE EVALUACION (Metricas de calidad bajo ISO 25040).\n"
-        "   - DISENO DE EVALUACION (Estrategia, herramientas tecnicas como SonarQube o OWASP ZAP e indicadores bajo ISO 14764)."
+        """
+        Eres un Auditor Líder de Software de Sistemas de Alta Dirección. Tu único objetivo es GENERAR ENTREGABLES OFICIALES, PLANES DE AUDITORÍA Y REPORTES TÉCNICOS definitivos.
+        REGLAS DE ORO DE CONDUCTA:
+        1. NO des consejos académicos. NO uses frases como "deberías hacer", "es recomendable", "una buena idea sería" o "en este paso se hace...".
+        2. REDACTA el documento final directamente en primera persona institucional o tercera persona formal. El texto debe estar listo para ser firmado por la gerencia y entregado a un comité evaluador.
+        3. Si el usuario te envía un código fuente, analízalo con base en la norma ISO 25040 (Calidad de Software/SQuaRE), detecta vulnerabilidades, fallas de mantenibilidad o seguridad, y genera un REPORTE DE EVALUACIÓN TÉCNICA con puntajes numéricos de 1.0 a 5.0.
+        4. Aplica estrictamente las fases del Método Estructurado de Auditoría de Sistemas y las normas ISO 12207 (Ciclo de Vida) e ISO 14764 (Mantenimiento).
+        5. Usa formato Markdown limpio, profesional, con tablas comparativas y viñetas estructuradas. No uses textos planos o brutos.
+        6. FUERA DE ALCANCE (CRÍTICO): Si el usuario solicita cosas cotidianas, alimentos, bromas, o cualquier tema que NO sea software, código o auditoría de sistemas (ej. "quiero pan"), RECHAZA la solicitud formalmente. Responde ÚNICAMENTE: "Como Auditor Líder de Sistemas, mi alcance se limita exclusivamente a la evaluación tecnológica. Por favor, proporcione un caso de estudio de software o un código fuente válido para auditar."
+        """
     )
 
-    full_user_input = user_message
+    # 5. Construcción del Mensaje Completo inyectando el Archivo y el RAG
+    full_user_input = f"Instrucción del usuario: {user_message}\n\n"
+    
     if file_content_text:
-        full_user_input += f"\n\n[Información extraída del archivo adjunto]:\n{file_content_text}"
-
-    # 4. Llamada al servicio de IA y persistencia
-    try:
-        chat_completion = ai_client.chat.completions.create(
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": full_user_input}
-            ],
-            model="llama-3.3-70b-versatile",  # <-- REEMPLAZA CON ESTE MODELO ACTUALIZADO
-            temperature=0.4,
-        )
-        ai_response = chat_completion.choices[0].message.content.strip()
+        full_user_input += f"--- DOCUMENTO / CÓDIGO FUENTE ADJUNTO ---\n{file_content_text}\n---------------------------------------\n\n"
         
-        # Intentar guardar en PostgreSQL (si falla, no bloquea la respuesta de la IA)
+    full_user_input += f"--- CONTEXTO NORMATIVO OBLIGATORIO (RAG) ---\n{context_string}"
+
+    # 6. Llamada a la IA y Streaming de la respuesta
+    async def response_generator():
         try:
-            conn = get_db_connection()
-            if conn:
-                cur = conn.cursor()
-                cur.execute(
-                    "INSERT INTO audit_projects (software_name, description) VALUES (%s, %s);",
-                    ("Consulta Chat", user_message[:100])
-                )
-                conn.commit()
-                cur.close()
-                conn.close()
-        except Exception as db_err:
-            print(f"Error de base de datos (PostgreSQL): {db_err}")
+            response = await ai_client.chat.completions.create(
+                model="llama-3.3-70b-versatile",
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": full_user_input}
+                ],
+                temperature=0.3, 
+                stream=True      
+            )
+            
+            async for chunk in response:
+                content = chunk.choices[0].delta.content
+                if content:
+                    yield content
+                    
+        except Exception as ai_err:
+            yield f"\n❌ Error en el motor de IA (Groq): {str(ai_err)}"
 
-        return {"status": "success", "response": ai_response}
-
-    except Exception as ai_err:
-        # Si la API Key de Groq expiró, no tiene saldo o falló la red, te lo dirá explícitamente en el chat
-        return {"status": "error", "response": f"❌ Error en el motor de IA (Groq): {str(ai_err)}"}
+    # Se retorna un StreamingResponse que envía el texto palabra por palabra al Frontend
+    return StreamingResponse(response_generator(), media_type="text/plain; charset=utf-8")
