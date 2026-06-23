@@ -1,3 +1,10 @@
+# ============================================
+# ARCHIVOS SENSIBLES — NUNCA SUBIR A GITHUB
+# ============================================
+.env
+.env.*
+*.env
+
 # Ignorar el entorno virtual de Python
 venv/
 .venv/
@@ -6,7 +13,13 @@ env/
 # Ignorar archivos temporales de Python y caché
 __pycache__/
 *.pyc
+*.pyo
 
 # Ignorar carpetas locales de ChromaDB (si se crearon en la raíz)
 .chroma/
 chroma_db/
+
+# Ignorar archivos de sistema y editores
+.DS_Store
+Thumbs.db
+*.log
