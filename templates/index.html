@@ -8,6 +8,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <script>
         tailwind.config = {
@@ -30,6 +31,18 @@
         ::-webkit-scrollbar-track { background: #0b0f19; }
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        /* Indicador de escritura de la IA */
+        .typing-indicator span {
+            display: inline-block; width: 7px; height: 7px;
+            border-radius: 50%; background: #60a5fa;
+            animation: typing-bounce 1.2s infinite ease-in-out;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing-bounce {
+            0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+            40% { transform: translateY(-6px); opacity: 1; }
+        }
     </style>
 </head>
 <body class="bg-darkBg text-gray-200 h-screen w-screen flex overflow-hidden font-sans antialiased">
@@ -73,13 +86,13 @@
                 <div class="flex items-center gap-3">
                     <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center font-bold text-white text-xs shadow-md">DB</div>
                     <div class="flex-1 min-w-0">
-                        <p class="text-xs font-semibold text-white truncate">PostgreSQL Conectado</p>
+                        <p class="text-xs font-semibold text-white truncate">MySQL Conectado</p>
                         <p class="text-[10px] text-emerald-400 flex items-center gap-1 font-medium">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse"></span>Operacional
                         </p>
                     </div>
                 </div>
-                <button onclick="deleteAllData()" title="Borrar historial completo" class="text-gray-500 hover:text-red-500 transition-colors">
+                <button onclick="deleteAllData()" title="Borrar historial completo" aria-label="Borrar historial completo" class="text-gray-500 hover:text-red-500 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                 </button>
             </div>
@@ -95,15 +108,15 @@
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                <span class="text-xs bg-gray-800 border border-gray-700 text-gray-300 px-2.5 py-1 rounded-lg font-mono">v1.4.0 Custom</span>
+                <span class="text-xs bg-gray-800 border border-gray-700 text-gray-300 px-2.5 py-1 rounded-lg font-mono">v1.5.0 Context Aware</span>
             </div>
         </header>
 
-        <main id="chat-container" class="flex-1 overflow-y-auto p-4 md:p-8 flex flex-col gap-6 scroll-smooth bg-gradient-to-b from-[#0b0f19] to-[#0f172a]"></main>
+        <main id="chat-container" role="log" aria-live="polite" aria-label="Historial de auditoría" class="flex-1 overflow-y-auto p-4 md:p-8 flex flex-col gap-6 scroll-smooth bg-gradient-to-b from-[#0b0f19] to-[#0f172a]"></main>
 
         <footer class="p-4 bg-gradient-to-t from-darkBg via-darkBg to-transparent">
             <form id="chat-form" class="max-w-4xl mx-auto relative flex items-center gap-3">
-                <label for="file-upload" class="cursor-pointer text-gray-400 hover:text-blue-400 transition-colors p-2.5 bg-darkSurface rounded-xl border border-gray-800 hover:border-gray-700 shadow-md">
+                <label for="file-upload" aria-label="Adjuntar archivo" class="cursor-pointer text-gray-400 hover:text-blue-400 transition-colors p-2.5 bg-darkSurface rounded-xl border border-gray-800 hover:border-gray-700 shadow-md">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg>
                 </label>
                 <input id="file-upload" type="file" class="hidden" accept=".pdf,.docx,.txt,.py,.js,.sql,.html,.css" onchange="updateFileName()">
@@ -113,7 +126,7 @@
                     <span id="file-indicator" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-[10px] bg-blue-600 font-semibold text-white px-2.5 py-1 rounded-lg hidden truncate max-w-[140px] animate-fade-in border border-blue-400/30"></span>
                 </div>
 
-                <button type="submit" id="send-button" class="bg-primary hover:bg-primaryHover text-white p-3.5 rounded-xl transition-all shadow-md shadow-blue-900/30 disabled:opacity-40 disabled:cursor-not-allowed">
+                <button type="submit" id="send-button" aria-label="Enviar mensaje" class="bg-primary hover:bg-primaryHover text-white p-3.5 rounded-xl transition-all shadow-md shadow-blue-900/30 disabled:opacity-40 disabled:cursor-not-allowed">
                     <svg class="w-5 h-5 transform rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
                 </button>
             </form>
@@ -131,10 +144,28 @@
 
         marked.setOptions({ breaks: true, gfm: true });
 
-        let sessions = JSON.parse(localStorage.getItem('auditSessions')) || [];
+        let sessions = [];
         let currentSessionId = localStorage.getItem('currentSessionId');
 
-        window.onload = () => {
+        window.onload = async () => {
+            try {
+                const res = await fetch('/api/v1/sessions');
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data)) {
+                        sessions = data;
+                    } else {
+                        throw new Error("Respuesta no es un arreglo");
+                    }
+                } else {
+                    throw new Error("Error en la respuesta de la base de datos");
+                }
+            } catch(e) {
+                console.error("Error fetching sessions from DB:", e);
+                // Fallback a localStorage si falla
+                sessions = JSON.parse(localStorage.getItem('auditSessions')) || [];
+            }
+
             if (sessions.length === 0) {
                 createNewSession(false); 
             } else if (!currentSessionId || !sessions.find(s => s.id === currentSessionId)) {
@@ -144,37 +175,23 @@
             loadActiveChat();
         };
 
-        // 1. Crear nueva sesión cargando un texto automático estructurado
-        function createNewSession(render = true) {
+        function createNewSession() {
             const newSession = {
                 id: Date.now().toString(),
                 title: "Nueva Auditoría",
-                messages: []
+                messages: [],
+                software_name: null
             };
-            sessions.unshift(newSession); 
+            sessions.unshift(newSession);
             currentSessionId = newSession.id;
             saveData();
-            
-            if (render) {
-                renderSidebar();
-                loadActiveChat();
-                
-                // MEJORA 2: Texto automático que se inyecta directamente para facilitar tu solicitud
-                userInput.value = "Genera el plan de auditoría definitivo para el software [Nombre del Sistema] aplicando las fases del método estructurado y las normas ISO pertinentes.";
-                userInput.focus();
-                
-                // Selecciona el texto "[Nombre del Sistema]" automáticamente para que solo llegues y escribas encima
-                const startPos = userInput.value.indexOf("[");
-                const endPos = userInput.value.indexOf("]") + 1;
-                if(startPos >= 0) {
-                    userInput.setSelectionRange(startPos, endPos);
-                }
-            }
+            renderSidebar();
+            loadActiveChat();
+            userInput.focus();
         }
 
-        // MEJORA 1: Cambiar el nombre del chat manualmente
         function renameSession(id, event) {
-            event.stopPropagation(); // Evita que al hacer clic en editar cambie de chat de golpe
+            event.stopPropagation(); 
             const session = sessions.find(s => s.id === id);
             if (session) {
                 const newTitle = prompt("Modificar título del informe de auditoría:", session.title);
@@ -206,16 +223,13 @@
             }
         }
 
-        // Renderizar barra lateral con soporte para botón de edición interactivo
         function renderSidebar() {
             sessionsList.innerHTML = '';
             sessions.forEach(session => {
                 const isActive = session.id === currentSessionId;
                 const container = document.createElement('div');
-                // Agregamos la clase 'group' para que el botón de lápiz aparezca solo al hacer hover
                 container.className = `flex items-center justify-between w-full px-3 py-2.5 rounded-xl transition-all group border ${isActive ? 'bg-blue-900/30 border-blue-700/50 text-white font-semibold shadow-inner' : 'border-transparent text-gray-400 hover:text-gray-200 hover:bg-gray-800/50'}`;
                 
-                // Contenido del link del chat
                 const clickArea = document.createElement('button');
                 clickArea.onclick = () => switchSession(session.id);
                 clickArea.className = "flex items-center gap-3 text-left text-sm truncate flex-1 pr-2";
@@ -224,7 +238,6 @@
                     <span class="truncate">${session.title}</span>
                 `;
 
-                // Botón de lápiz oculto que aparece al hacer Hover
                 const editBtn = document.createElement('button');
                 editBtn.onclick = (e) => renameSession(session.id, e);
                 editBtn.className = "opacity-0 group-hover:opacity-100 p-1 hover:text-blue-400 transition-opacity flex-shrink-0" + (isActive ? " opacity-80" : "");
@@ -271,7 +284,242 @@
             }
         }
 
+        function checkContentForPDF(content) {
+            if (!content || content.length < 800) return false;
+            
+            // Debe contener encabezados Markdown (## o ###) indicando que es un reporte/plan estructurado
+            const hasMarkdownHeaders = content.includes('## ') || content.includes('### ') || content.includes('\n# ');
+            if (!hasMarkdownHeaders) return false;
+            
+            const lowerContent = content.toLowerCase();
+            const keywords = ['fase 1', 'fase 2', 'fase 3', 'fase 4', 'fase 5', 'plan de auditoría', 'informe de evaluación', 'diseño de la evaluación', 'requerimiento de evaluación', 'criterios de decisión', 'deuda técnica'];
+            return keywords.some(keyword => lowerContent.includes(keyword));
+        }
+
+        function addPDFButton(bubbleWrap, content) {
+            if (bubbleWrap.querySelector('.pdf-export-btn')) return;
+            if (!checkContentForPDF(content)) return;
+            
+            const btnContainer = document.createElement('div');
+            btnContainer.className = 'mt-4 pt-3 border-t border-gray-800/50 flex justify-end';
+            
+            const btn = document.createElement('button');
+            btn.className = 'pdf-export-btn flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/20 hover:bg-primary text-blue-300 hover:text-white text-xs font-semibold transition-all shadow-sm';
+            btn.innerHTML = `
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                Exportar PDF
+            `;
+            btn.onclick = () => {
+                const currentSession = sessions.find(s => s.id === currentSessionId);
+                const sessionTitle = currentSession ? currentSession.title : 'Plan de Auditoría';
+                exportToPDF(content, sessionTitle);
+            };
+            
+            btnContainer.appendChild(btn);
+            bubbleWrap.appendChild(btnContainer);
+        }
+
+        async function exportToPDF(contentMarkdown, rawTitle) {
+            const title = rawTitle || "Plan de Auditoría";
+            
+            const tempContainer = document.createElement('div');
+            // Posición fixed y z-index negativo para renderizarse detrás del contenido del navegador (invisible pero legible para html2canvas)
+            tempContainer.style.position = 'fixed';
+            tempContainer.style.left = '0';
+            tempContainer.style.top = '0';
+            tempContainer.style.width = '800px';
+            tempContainer.style.zIndex = '-9999';
+            tempContainer.style.background = 'white';
+            tempContainer.style.color = '#1a202c';
+            tempContainer.style.padding = '40px';
+            tempContainer.style.boxSizing = 'border-box';
+            
+            const dateStr = new Date().toLocaleDateString('es-ES', { 
+                day: 'numeric', 
+                month: 'long', 
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            
+            tempContainer.innerHTML = `
+                <style>
+                    .pdf-body {
+                        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+                        color: #1a202c;
+                        line-height: 1.6;
+                        font-size: 11pt;
+                    }
+                    .pdf-header {
+                        border-bottom: 2.5px solid #2563eb;
+                        padding-bottom: 12px;
+                        margin-bottom: 20px;
+                    }
+                    .pdf-header-title {
+                        font-size: 18pt;
+                        font-weight: bold;
+                        color: #1e3a8a;
+                        margin: 0;
+                    }
+                    .pdf-header-meta {
+                        font-size: 9.5pt;
+                        color: #4a5568;
+                        margin-top: 6px;
+                        display: flex;
+                        justify-content: space-between;
+                    }
+                    .pdf-content h1 {
+                        font-size: 15pt;
+                        font-weight: bold;
+                        color: #1e3a8a;
+                        margin-top: 22px;
+                        margin-bottom: 8px;
+                        border-bottom: 1px solid #cbd5e1;
+                        padding-bottom: 4px;
+                        page-break-after: avoid;
+                        break-after: avoid;
+                    }
+                    .pdf-content h2 {
+                        font-size: 13pt;
+                        font-weight: bold;
+                        color: #2c5282;
+                        margin-top: 18px;
+                        margin-bottom: 6px;
+                        page-break-after: avoid;
+                        break-after: avoid;
+                    }
+                    .pdf-content h3 {
+                        font-size: 11pt;
+                        font-weight: bold;
+                        color: #2b6cb0;
+                        margin-top: 14px;
+                        margin-bottom: 4px;
+                        page-break-after: avoid;
+                        break-after: avoid;
+                    }
+                    .pdf-content p {
+                        margin-top: 0;
+                        margin-bottom: 10px;
+                        text-align: justify;
+                    }
+                    .pdf-content ul, .pdf-content ol {
+                        margin-top: 0;
+                        margin-bottom: 10px;
+                        padding-left: 20px;
+                    }
+                    .pdf-content li {
+                        margin-bottom: 4px;
+                    }
+                    .pdf-content table {
+                        width: 100%;
+                        border-collapse: collapse;
+                        margin-top: 15px;
+                        margin-bottom: 15px;
+                        font-size: 9.5pt;
+                        page-break-inside: avoid;
+                        break-inside: avoid;
+                    }
+                    .pdf-content th {
+                        background-color: #f1f5f9;
+                        color: #1e293b;
+                        font-weight: bold;
+                        border: 1px solid #cbd5e1;
+                        padding: 8px;
+                        text-align: left;
+                    }
+                    .pdf-content td {
+                        border: 1px solid #cbd5e1;
+                        padding: 8px;
+                    }
+                    .pdf-content tr:nth-child(even) {
+                        background-color: #f8fafc;
+                    }
+                    .pdf-content pre {
+                        background-color: #f1f5f9;
+                        border: 1px solid #cbd5e1;
+                        border-radius: 4px;
+                        padding: 10px;
+                        font-family: 'Courier New', Courier, monospace;
+                        font-size: 9pt;
+                        overflow: hidden;
+                        white-space: pre-wrap;
+                        word-break: break-all;
+                        margin-top: 10px;
+                        margin-bottom: 10px;
+                        page-break-inside: avoid;
+                        break-inside: avoid;
+                    }
+                    .pdf-content code {
+                        font-family: 'Courier New', Courier, monospace;
+                        background-color: #f1f5f9;
+                        padding: 2px 4px;
+                        border-radius: 3px;
+                        font-size: 9.5pt;
+                    }
+                    .pdf-content blockquote {
+                        border-left: 4px solid #cbd5e1;
+                        padding-left: 12px;
+                        margin-left: 0;
+                        color: #475569;
+                        font-style: italic;
+                        margin-top: 10px;
+                        margin-bottom: 10px;
+                    }
+                    .pdf-footer {
+                        margin-top: 40px;
+                        border-top: 1px solid #e2e8f0;
+                        padding-top: 8px;
+                        font-size: 8pt;
+                        color: #718096;
+                        text-align: center;
+                    }
+                </style>
+                <div class="pdf-body">
+                    <div class="pdf-header">
+                        <h1 class="pdf-header-title">SmartAudit AI — Reporte de Auditoría</h1>
+                        <div class="pdf-header-meta">
+                            <span><strong>Auditoría:</strong> ${title}</span>
+                            <span><strong>Fecha:</strong> ${dateStr}</span>
+                        </div>
+                    </div>
+                    <div class="pdf-content">
+                        ${marked.parse(contentMarkdown)}
+                    </div>
+                    <div class="pdf-footer">
+                        Documento generado automáticamente por SmartAudit AI — Basado en normas ISO 12207, ISO 25040 e ISO 14764.
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(tempContainer);
+            
+            const cleanTitle = title.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+            const opt = {
+                margin:       [15, 15, 15, 15],
+                filename:     `reporte_auditoria_${cleanTitle}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, letterRendering: true, logging: false },
+                jsPDF:        { unit: 'mm', format: 'letter', orientation: 'portrait' }
+            };
+            
+            try {
+                await html2pdf().from(tempContainer).set(opt).save();
+            } catch(err) {
+                console.error("Error generando el PDF:", err);
+                alert("Ocurrió un error al generar el PDF. Por favor reintente.");
+            } finally {
+                document.body.removeChild(tempContainer);
+            }
+        }
+
         function appendMessage(role, content, isHistory = false) {
+            let cleanContent = content;
+            if (role === 'ai') {
+                cleanContent = content.replace('[ACCION:DESCARGAR_PDF]', '').trim();
+            }
+
             const wrapper = document.createElement('div');
             wrapper.className = `flex gap-4 ${role === 'user' ? 'flex-row-reverse animate-fade-in' : ''}`;
             
@@ -285,10 +533,10 @@
             const contentDiv = document.createElement('div');
             contentDiv.className = role === 'user' ? 'text-sm md:text-base whitespace-pre-wrap' : 'prose prose-invert max-w-none text-gray-300 text-sm md:text-base leading-relaxed';
             
-            if (isHistory && role === 'ai') {
-                contentDiv.innerHTML = marked.parse(content);
+            if (role === 'ai') {
+                contentDiv.innerHTML = marked.parse(cleanContent);
             } else if (role === 'user') {
-                contentDiv.textContent = content;
+                contentDiv.textContent = cleanContent;
             }
 
             bubbleWrap.appendChild(contentDiv);
@@ -296,22 +544,36 @@
             wrapper.appendChild(bubbleWrap);
             chatContainer.appendChild(wrapper);
             
+            if (role === 'ai' && isHistory) {
+                addPDFButton(bubbleWrap, cleanContent);
+            }
+
             scrollToBottom();
             return contentDiv;
         }
 
         function saveMessageToHistory(role, content) {
-            const currentSession = sessions.find(s => s.id === currentSessionId);
-            if (currentSession) {
-                currentSession.messages.push({ role, content });
-                
-                if (currentSession.messages.length === 1 && role === 'user') {
-                    let newTitle = content.replace(/\[Archivo cargado.*\]/, '').trim();
-                    currentSession.title = newTitle.substring(0, 25) + (newTitle.length > 25 ? '...' : '');
-                    renderSidebar();
-                }
-                saveData();
+            let currentSession = sessions.find(s => s.id === currentSessionId);
+            if (!currentSession) {
+                const activeSessionId = Date.now().toString();
+                currentSessionId = activeSessionId;
+                currentSession = {
+                    id: activeSessionId,
+                    title: "Nueva Auditoría",
+                    messages: []
+                };
+                sessions.unshift(currentSession);
+                renderSidebar();
             }
+            
+            currentSession.messages.push({ role, content });
+            
+            if (currentSession.messages.length === 1 && role === 'user') {
+                let newTitle = content.replace(/\[Archivo cargado.*\]/, '').trim();
+                currentSession.title = newTitle.substring(0, 25) + (newTitle.length > 25 ? '...' : '');
+                renderSidebar();
+            }
+            saveData();
         }
 
         chatForm.addEventListener('submit', async (e) => {
@@ -325,24 +587,57 @@
             userInput.disabled = true;
             fileInput.disabled = true;
 
-            let displayMsg = message;
-            if (file) displayMsg += `\n[Archivo cargado al sistema: ${file.name}]`;
-            
-            appendMessage('user', displayMsg);
-            saveMessageToHistory('user', displayMsg);
-
-            const formData = new FormData();
-            formData.append('user_message', message || "Ejecutar análisis del documento.");
-            if (file) formData.append('uploaded_file', file);
-
-            userInput.value = '';
-            fileInput.value = '';
-            updateFileName();
-
-            const aiContentDiv = appendMessage('ai', '');
-            let aiFullText = "";
-
             try {
+                let displayMsg = message;
+                if (file) displayMsg += `\n[Archivo cargado al sistema: ${file.name}]`;
+                
+                // 1. Guardamos el mensaje en la pantalla y en el array local
+                appendMessage('user', displayMsg);
+                saveMessageToHistory('user', displayMsg);
+
+                // 2. Preparamos los datos para enviar
+                const formData = new FormData();
+                formData.append('user_message', message || "Ejecutar análisis del documento.");
+                if (file) formData.append('uploaded_file', file);
+
+                // 3. ENVIAR MEMORIA: Extraemos el historial actual
+                let historyToSend = [];
+                let sessionTitle = "Auditoría General";
+                let activeSessionId = currentSessionId;
+
+                let currentSession = sessions.find(s => s.id === currentSessionId);
+                if (!currentSession) {
+                    activeSessionId = Date.now().toString();
+                    currentSessionId = activeSessionId;
+                    currentSession = {
+                        id: activeSessionId,
+                        title: "Nueva Auditoría",
+                        messages: []
+                    };
+                    sessions.unshift(currentSession);
+                    saveData();
+                    renderSidebar();
+                }
+
+                if (currentSession && currentSession.messages) {
+                    historyToSend = currentSession.messages.slice(0, -1);
+                    sessionTitle = currentSession.title;
+                }
+
+                formData.append('chat_history', JSON.stringify(historyToSend));
+                formData.append('session_id', activeSessionId);
+                formData.append('session_title', sessionTitle);
+
+                userInput.value = '';
+                fileInput.value = '';
+                updateFileName();
+
+                const aiContentDiv = appendMessage('ai', '');
+                // Mostrar indicador de escritura
+                aiContentDiv.innerHTML = '<div class="typing-indicator flex items-center gap-1 py-1"><span></span><span></span><span></span></div>';
+                let aiFullText = "";
+                let firstChunk = true;
+
                 const response = await fetch('/api/v1/chat', {
                     method: 'POST',
                     body: formData
@@ -358,14 +653,58 @@
                     if (done) break;
                     const chunk = decoder.decode(value, { stream: true });
                     aiFullText += chunk;
-                    aiContentDiv.innerHTML = marked.parse(aiFullText);
+                    if (firstChunk) { firstChunk = false; } // ya no mostramos dots
+                    const cleanTextForDisplay = aiFullText.replace('[ACCION:DESCARGAR_PDF]', '');
+                    aiContentDiv.innerHTML = marked.parse(cleanTextForDisplay);
                     scrollToBottom();
                 }
 
-                saveMessageToHistory('ai', aiFullText);
+                const hasDownloadToken = aiFullText.includes('[ACCION:DESCARGAR_PDF]');
+                const finalCleanText = aiFullText.replace('[ACCION:DESCARGAR_PDF]', '').trim();
+
+                aiContentDiv.innerHTML = marked.parse(finalCleanText);
+                saveMessageToHistory('ai', finalCleanText);
+
+                // Agregar el botón de PDF a la burbuja actual si califica por longitud y palabras clave
+                addPDFButton(aiContentDiv.parentElement, finalCleanText);
+
+                // Desencadenar la autodescarga del PDF del último reporte de la sesión si la IA emitió el token
+                if (hasDownloadToken) {
+                    let documentContent = null;
+                    let currentSession = sessions.find(s => s.id === currentSessionId);
+                    if (currentSession && currentSession.messages) {
+                        // Buscar el último reporte válido en el historial anterior al mensaje actual
+                        for (let i = currentSession.messages.length - 2; i >= 0; i--) {
+                            const msg = currentSession.messages[i];
+                            if (msg.role === 'ai' && checkContentForPDF(msg.content)) {
+                                documentContent = msg.content;
+                                break;
+                            }
+                        }
+                    }
+                    if (documentContent) {
+                        const sessionTitle = (currentSession && currentSession.title) ? currentSession.title : 'Plan de Auditoría';
+                        exportToPDF(documentContent, sessionTitle);
+                    } else {
+                        // Si no hay mensajes anteriores elegibles, pero el mensaje actual califica
+                        if (checkContentForPDF(finalCleanText)) {
+                            const sessionTitle = (currentSession && currentSession.title) ? currentSession.title : 'Plan de Auditoría';
+                            exportToPDF(finalCleanText, sessionTitle);
+                        } else {
+                            console.warn("No se encontró contenido previo de auditoría válido para generar el PDF.");
+                        }
+                    }
+                }
 
             } catch (error) {
-                aiContentDiv.innerHTML = `<span class="text-red-400 font-medium">⚠️ Error: No se pudo enlazar con el motor IA local.</span>`;
+                console.error("Error en submit handler:", error);
+                // Si ya creamos el elemento de respuesta IA, le ponemos el error
+                const lastAiDiv = chatContainer.querySelector('div:last-child .prose');
+                if (lastAiDiv) {
+                    lastAiDiv.innerHTML = `<span class="text-red-400 font-medium">⚠️ Error: No se pudo procesar la solicitud con el motor local.</span>`;
+                } else {
+                    alert("Error procesando solicitud: " + error.message);
+                }
             } finally {
                 sendButton.disabled = false;
                 userInput.disabled = false;
@@ -383,27 +722,6 @@
 
         function scrollToBottom() {
             chatContainer.scrollTop = chatContainer.scrollHeight;
-        }
-
-        // Crear nueva sesión limpia
-        function createNewSession(render = true) {
-            const newSession = {
-                id: Date.now().toString(),
-                title: "Nueva Auditoría",
-                messages: []
-            };
-            sessions.unshift(newSession); 
-            currentSessionId = newSession.id;
-            saveData();
-            
-            if (render) {
-                renderSidebar();
-                loadActiveChat();
-                
-                // Limpiamos la caja de texto para que quede en blanco
-                userInput.value = "";
-                userInput.focus();
-            }
         }
     </script>
 </body>
