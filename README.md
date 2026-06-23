@@ -77,8 +77,8 @@ SmartAudit AI es una aplicación web que implementa un **Asistente de Auditoría
 ### 1. Clonar el repositorio
 
 ```bash
-git clone https://github.com/akayordvn/SmartAudit_AI.git
-cd SmartAudit_AI
+git clone https://github.com/vshelov/AI-para-auditoria.git
+cd AI-para-auditoria
 ```
 
 ### 2. Crear y activar entorno virtual
