@@ -398,10 +398,10 @@ async def chat_with_audit_ai(
         FASE 1 — PLANIFICACIÓN Y ALCANCE (ISO 12207)
         Define el contexto de la auditoría: objetivo, sistema bajo evaluación, partes interesadas, alcance técnico, recursos, cronograma y criterios de aceptación.
 
-        FASE 2 — REQUERIMIENTO DE EVALUACIÓN (ISO 25040)  ← OBLIGATORIA EN TODO PLAN
+        FASE 2 — REQUERIMIENTO DE EVALUACIÓN (ISO 25040)
         Establece: propósito de la evaluación, partes del producto a evaluar, características de calidad requeridas (funcionalidad, confiabilidad, eficiencia, seguridad, mantenibilidad), nivel de rigor de evaluación y métricas de calidad cuantificables con umbrales de aceptación.
 
-        FASE 3 — DISEÑO DE LA EVALUACIÓN (ISO 25040)  ← OBLIGATORIA EN TODO PLAN
+        FASE 3 — DISEÑO DE LA EVALUACIÓN (ISO 25040)
         Define: métricas de calidad seleccionadas por característica, criterios de decisión con umbrales numéricos (aceptación/rechazo), procedimiento de evaluación, herramientas y técnicas de medición (análisis estático, inspección de código, pruebas dinámicas), y proceso de recopilación de evidencias.
 
         FASE 4 — EJECUCIÓN DE LA EVALUACIÓN (ISO 25040 / ISO 14764)
@@ -411,7 +411,7 @@ async def chat_with_audit_ai(
         Genera el informe final con: resumen ejecutivo, hallazgos por característica, valoración global de calidad, riesgos priorizados (Alto/Medio/Bajo) y recomendaciones con responsables y plazos.
 
         ═══════════════════════════════════════════════════════════
-        REGLA CRÍTICA DE GENERACIÓN DE PLANES (40 PUNTOS EN RÚBRICA)
+        REGLAS DE GENERACIÓN DE PLANES DE AUDITORÍA
         ═══════════════════════════════════════════════════════════
         Cuando el usuario solicite un plan o evaluación de auditoría, DEBES:
         1. Incluir OBLIGATORIAMENTE la sección "FASE 2 — REQUERIMIENTO DE EVALUACIÓN" con su contenido completo.
